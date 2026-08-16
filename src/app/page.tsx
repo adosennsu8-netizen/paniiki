@@ -192,8 +192,9 @@ export default function HomePage() {
             { icon:"💡", label:"豆知識", desc:"経験をシェア", path:"/tips" },
             { icon:"📍", label:"場所情報", desc:"クリニック・休める場所", path:"/places" },
             { icon:"📵", label:"偽電話", desc:"その場を離れる", path:"/fake-call" },
+            { icon:"🗯", label:"匿名で愚痴を言う", desc:"誰にもバレずに発散", path:null, external:"https://guchi-hero-expo.vercel.app/welcome/" },
           ].map(item => (
-            <button key={item.path} onClick={() => router.push(item.path)}
+            <button key={item.path || item.label} onClick={() => item.external ? window.open(item.external, "_blank") : router.push(item.path)}
               style={{ background:"#fff", border:"1px solid #c8e6d0", borderRadius:16, padding:"16px 12px", cursor:"pointer", textAlign:"left", boxShadow:"0 2px 8px rgba(0,0,0,0.05)", position:"relative" }}>
               {item.path === "/plaza" && unreadPlaza && (
                 <div style={{ position:"absolute", top:10, right:10, width:10, height:10, background:"#e07070", borderRadius:"50%" }}/>
