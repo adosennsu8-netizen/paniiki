@@ -8,8 +8,13 @@ import { getFirestore } from "firebase-admin/firestore";
 function credential() {
   const json = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (json) {
-    const sa = JSON.parse(json);
-    return cert({ projectId: sa.project_id, clientEmail: sa.client_email, privateKey: String(sa.private_key).replace(/\\n/g, "\n") });
+    // 貼り付け時に { } が欠けたり余計な文字が入っても読めるよう、必要な値だけ抜き出す
+    const pick = (k: string) => json.match(new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`))?.[1];
+    const clientEmail = pick("client_email");
+    const privateKey = pick("private_key")?.replace(/\\n/g, "\n");
+    const projectId = pick("project_id") ?? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+    if (!clientEmail || !privateKey) throw new Error("FIREBASE_SERVICE_ACCOUNT に client_email / private_key が見つかりません");
+    return cert({ projectId, clientEmail, privateKey });
   }
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim().replace(/^"|"$/g, "");
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim().replace(/^"|"$/g, "").replace(/\\n/g, "\n");
