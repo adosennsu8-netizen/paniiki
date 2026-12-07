@@ -23,11 +23,21 @@ export async function GET(req: Request) {
   // ---- 認証 ----
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
   if (!token) return Response.json({ error: "unauthorized" }, { status: 401 });
+  let auth;
   try {
-    const decoded = await adminAuth().verifyIdToken(token);
+    auth = adminAuth();
+  } catch (e) {
+    console.error("[admin/stats] init", e);
+    const msg = e instanceof Error ? e.message : String(e);
+    return Response.json({ error: `サーバー鍵の設定エラー（FIREBASE_PRIVATE_KEY / FIREBASE_CLIENT_EMAIL）: ${msg.slice(0, 120)}` }, { status: 500 });
+  }
+  try {
+    const decoded = await auth.verifyIdToken(token);
     if (decoded.uid !== ADMIN_UID) return Response.json({ error: "forbidden" }, { status: 403 });
-  } catch {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
+  } catch (e) {
+    console.error("[admin/stats] verify", e);
+    const code = (e as { code?: string })?.code ?? "";
+    return Response.json({ error: `ログイン確認に失敗 ${code}`.trim() }, { status: 401 });
   }
 
   try {
@@ -210,6 +220,7 @@ export async function GET(req: Request) {
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[admin/stats]", e);
-    return Response.json({ error: "集計に失敗しました" }, { status: 500 });
+    const msg = e instanceof Error ? e.message : String(e);
+    return Response.json({ error: `集計に失敗しました: ${msg.slice(0, 160)}` }, { status: 500 });
   }
 }
