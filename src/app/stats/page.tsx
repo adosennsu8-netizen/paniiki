@@ -1,58 +1,61 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import { collection, getCountFromServer } from "firebase/firestore";
+import { useCallback, useEffect, useState } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import type { StatsResponse } from "@/lib/statsTypes";
+import Dashboard from "./Dashboard";
 
 const ADMIN_UID = "tYMe5rMBWRbPk8etZl1NbQSwARs1";
 
 export default function StatsPage() {
-  const router = useRouter();
-  const [allowed, setAllowed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [userCount, setUserCount] = useState<number | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [data, setData] = useState<StatsResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!user || user.uid !== ADMIN_UID) {
-        router.push("/");
+    return onAuthStateChanged(auth, (u) => {
+      if (!u || u.uid !== ADMIN_UID) {
+        window.location.replace("/");
         return;
       }
-      setAllowed(true);
-      try {
-        const snap = await getCountFromServer(collection(db, "users"));
-        setUserCount(snap.data().count);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
+      setUser(u);
     });
-    return () => unsub();
-  }, [router]);
+  }, []);
 
-  if (!allowed) return null;
+  const load = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/stats", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      setData(json);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
-  return (
-    <div style={{ minHeight:"100vh", background:"#f0f7f2", fontFamily:"'Hiragino Maru Gothic ProN',sans-serif", display:"flex", alignItems:"center", justifyContent:"center" }}>
-      <div style={{ background:"#fff", borderRadius:20, padding:40, textAlign:"center", border:"1px solid #c8e6d0", boxShadow:"0 4px 20px rgba(0,0,0,0.08)", minWidth:240 }}>
-        <div style={{ fontSize:36, marginBottom:12 }}>🌿</div>
-        <div style={{ fontSize:13, color:"#8aaa95", marginBottom:20, letterSpacing:"0.1em" }}>管理者統計</div>
-        {loading ? (
-          <div style={{ color:"#8aaa95", fontSize:14 }}>読み込み中…</div>
-        ) : (
+  useEffect(() => { load(); }, [load]);
+
+  if (!user) return null;
+
+  if (!data) {
+    return (
+      <div style={{ minHeight: "100vh", background: "#f0f7f2", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Hiragino Maru Gothic ProN',sans-serif", color: "#6f8d7a", fontSize: 14, padding: 24, textAlign: "center" }}>
+        {error ? (
           <div>
-            <div style={{ fontSize:13, color:"#8aaa95", marginBottom:6 }}>登録ユーザー数</div>
-            <div style={{ fontSize:52, fontWeight:800, color:"#2d4a38", lineHeight:1 }}>{userCount?.toLocaleString()}</div>
-            <div style={{ fontSize:13, color:"#8aaa95", marginTop:6 }}>人</div>
+            <div style={{ color: "#dc3c3d", marginBottom: 12 }}>読み込みに失敗しました：{error}</div>
+            <button onClick={load} style={{ background: "#e8f5ec", color: "#3d6b4f", border: "none", borderRadius: 10, padding: "8px 16px", cursor: "pointer" }}>もう一度</button>
           </div>
-        )}
-        <button onClick={() => router.push("/")}
-          style={{ marginTop:28, background:"#e8f5ec", color:"#5a7a65", border:"none", borderRadius:12, padding:"10px 24px", fontSize:13, cursor:"pointer" }}>
-          ← ホームに戻る
-        </button>
+        ) : "集計中…"}
       </div>
-    </div>
-  );
+    );
+  }
+
+  return <Dashboard data={data} onReload={load} loading={loading} />;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Script from "next/script";
+import ActivityTracker from "./ActivityTracker";
 
 export const metadata: Metadata = {
   title: "ぱにいき - パニック障害と生きていく",
@@ -33,7 +34,10 @@ export default function RootLayout({
           strategy="afterInteractive"
         />
       </head>
-      <body style={{ margin:0, padding:0 }}>{children}</body>
+      <body style={{ margin:0, padding:0 }}>
+        <ActivityTracker />
+        {children}
+      </body>
     </html>
   );
 }
