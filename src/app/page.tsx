@@ -232,6 +232,13 @@ export default function HomePage() {
           ❓ ヘルプ・使い方
         </button>
 
+        {uid === "tYMe5rMBWRbPk8etZl1NbQSwARs1" && (
+          <button onClick={() => router.push("/stats")}
+            style={{ width:"100%", background:"#2d4a38", color:"#fff", border:"none", borderRadius:12, padding:"11px", fontSize:13, cursor:"pointer", marginBottom:10 }}>
+            📊 利用状況（管理者のみ）
+          </button>
+        )}
+
         <button onClick={handleLogout}
           style={{ width:"100%", background:"#e8f5ec", color:"#8aaa95", border:"none", borderRadius:12, padding:"11px", fontSize:13, cursor:"pointer" }}>
           ログアウト
