@@ -22,6 +22,7 @@ export default function HomePage() {
   const [imgSrc, setImgSrc] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadPlaza, setUnreadPlaza] = useState(false);
+  const [plazaReactions, setPlazaReactions] = useState(0);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -49,7 +50,7 @@ export default function HomePage() {
 
       try {
         const lastSeen = data?.lastSeenPlaza?.toDate() || new Date(0);
-        const msgsSnap = await getDocs(query(collection(db, "chatMessages"), orderBy("createdAt", "desc"), limit(1)));
+        const msgsSnap = await getDocs(query(collection(db, "plazaPosts"), orderBy("createdAt", "desc"), limit(1)));
         if (!msgsSnap.empty) {
           const latest = msgsSnap.docs[0].data().createdAt?.toDate();
           if (latest && latest > lastSeen) setUnreadPlaza(true);
@@ -57,6 +58,13 @@ export default function HomePage() {
       } catch (e) {
         console.log("plaza unread check failed:", e);
       }
+
+      // 広場：あなたへの反応（未読）
+      onSnapshot(
+        query(collection(db, "plazaNotifs"), where("toUid", "==", user.uid), where("read", "==", false)),
+        (snap) => setPlazaReactions(snap.size),
+        () => {},
+      );
 
       // DM未読＋友達申請カウント監視
       const dmQ = query(collection(db, "dmConversations"), where("participants", "array-contains", user.uid));
@@ -184,7 +192,7 @@ export default function HomePage() {
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:12 }}>
           {[
             { icon:"🗺", label:"近くの仲間", desc:"300m以内の仲間", path:"/map" },
-            { icon:"💬", label:"広場", desc:"みんなとチャット", path:"/plaza" },
+            { icon:"💬", label:"広場", desc:"みんなの投稿・今日のお題", path:"/plaza" },
             { icon:"📅", label:"カレンダー", desc:"発作・受診を記録", path:"/calendar" },
             { icon:"💊", label:"薬の管理", desc:"飲み忘れ防止・記録", path:"/medicine" },
             { icon:"📋", label:"薬一覧", desc:"処方薬の情報", path:"/meds" },
@@ -196,7 +204,12 @@ export default function HomePage() {
           ].map(item => (
             <button key={item.path || item.label} onClick={() => item.external ? window.open(item.external, "_blank") : router.push(item.path as string)}
               style={{ background:"#fff", border:"1px solid #c8e6d0", borderRadius:16, padding:"16px 12px", cursor:"pointer", textAlign:"left", boxShadow:"0 2px 8px rgba(0,0,0,0.05)", position:"relative" }}>
-              {item.path === "/plaza" && unreadPlaza && (
+              {item.path === "/plaza" && plazaReactions > 0 && (
+                <div style={{ position:"absolute", top:8, right:8, background:"#e07070", color:"#fff", borderRadius:10, padding:"2px 7px", fontSize:10, fontWeight:700 }}>
+                  反応 {plazaReactions > 9 ? "9+" : plazaReactions}
+                </div>
+              )}
+              {item.path === "/plaza" && plazaReactions === 0 && unreadPlaza && (
                 <div style={{ position:"absolute", top:10, right:10, width:10, height:10, background:"#e07070", borderRadius:"50%" }}/>
               )}
               <div style={{ fontSize:28, marginBottom:6 }}>{item.icon}</div>

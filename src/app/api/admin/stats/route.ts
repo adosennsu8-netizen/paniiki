@@ -91,6 +91,7 @@ export async function GET(req: Request) {
     // 記録開始前の分は投稿データから推定（投稿した日＝使った日）
     const backfill: [string, string][] = [
       ["chatMessages", "plaza"],
+      ["plazaPosts", "plaza"],
       ["qaPosts", "qa"],
       ["tips", "tips"],
       ["calEvents", "calendar"],
