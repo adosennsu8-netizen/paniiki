@@ -7,6 +7,9 @@ import { doc, getDoc, setDoc, collection, getDocs, serverTimestamp } from "fireb
 
 interface NearbyUser { id: string; comment?: string; x: number; y: number; seed: number; }
 
+// 「近くの仲間」として表示する範囲（メートル）
+const RADIUS_M = 5000;
+
 const ANON_EMOJI = ["🐦","🐰","🦝","🦊","🐻","🐱","🐶","🐿","🐼","🐸","🦋","🐦"];
 
 export default function MapPage() {
@@ -33,19 +36,22 @@ export default function MapPage() {
       setIsPremium(true);
       setIsJoining(data?.mapJoining || false);
       setMyComment(data?.mapComment || "");
-      getLocation(user.uid);
+      getLocation(user.uid, !!data?.mapJoining);
     });
     return () => unsub();
   }, []);
 
-  const getLocation = (userId: string) => {
+  const getLocation = (userId: string, joining: boolean) => {
     if (!navigator.geolocation) { setLocationError("位置情報が使えません"); return; }
     navigator.geolocation.getCurrentPosition(
       pos => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
+        // 正確な位置は保存しない（約1km単位に丸める）
+        const lat = roundCoord(pos.coords.latitude);
+        const lng = roundCoord(pos.coords.longitude);
         setMyLat(lat);
         setMyLng(lng);
+        // 以前に保存された正確な位置を、丸めた位置で上書きする
+        if (joining) setDoc(doc(db, "mapUsers", userId), { lat, lng }, { merge: true }).catch(() => {});
         loadNearbyUsers(userId, lat, lng);
       },
       () => {
@@ -60,6 +66,8 @@ export default function MapPage() {
     intervalRef.current = setInterval(() => loadNearbyUsers(uid, myLat, myLng), 30000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [uid, myLat, myLng]);
+
+  const roundCoord = (v: number) => Math.round(v * 100) / 100;
 
   const calcDistance = (lat1: number, lng1: number, lat2: number, lng2: number) => {
     const R = 6371000;
@@ -80,7 +88,7 @@ export default function MapPage() {
       if (!data.joining) return;
       if (lat !== null && lng !== null && data.lat && data.lng) {
         const dist = calcDistance(lat, lng, data.lat, data.lng);
-        if (dist > 300) return;
+        if (dist > RADIUS_M) return;
       } else if (lat !== null && lng !== null) {
         return;
       }
@@ -133,7 +141,7 @@ export default function MapPage() {
       <div style={{ background:"linear-gradient(135deg,#5ba872,#7bbf8c)", padding:"16px 20px", display:"flex", alignItems:"center", justifyContent:"space-between", boxShadow:"0 2px 12px rgba(91,168,114,0.25)" }}>
         <div>
           <div style={{ color:"#fff", fontSize:20, fontWeight:800 }}>🗺 近くの仲間</div>
-          <div style={{ color:"rgba(255,255,255,0.75)", fontSize:9 }}>ぱにいき — 300m範囲</div>
+          <div style={{ color:"rgba(255,255,255,0.75)", fontSize:9 }}>ぱにいき — 5km範囲</div>
         </div>
         <button onClick={() => router.push("/")} style={{ background:"rgba(255,255,255,0.2)", color:"#fff", border:"none", borderRadius:20, padding:"6px 14px", fontSize:13, cursor:"pointer" }}>← 戻る</button>
       </div>
@@ -155,7 +163,6 @@ export default function MapPage() {
           <rect x="8%" y="65%" width="20%" height="22%" fill="#c8ddd0" rx="3" opacity="0.6"/>
           <rect x="68%" y="65%" width="22%" height="20%" fill="#c8ddd0" rx="3" opacity="0.6"/>
         </svg>
-        // 変更後
 <div style={{ position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-50%)", zIndex:10 }}>
   <div style={{ width:20, height:20, background:"#5ba872", borderRadius:"50%", border:"3px solid white", boxShadow:"0 2px 8px rgba(0,0,0,0.3)" }}/>
   <div style={{ position:"absolute", top:-4, left:-4, width:28, height:28, border:"2px solid #5ba872", borderRadius:"50%", opacity:0.4, animation:"pulse 2s infinite" }}/>
@@ -177,7 +184,7 @@ export default function MapPage() {
   </div>
 ))}  
         <div style={{ position:"absolute", top:10, left:10, background:"rgba(255,255,255,0.92)", borderRadius:8, padding:"4px 10px", fontSize:11, color:"#2d4a38" }}>
-          📍 300m以内に <strong>{nearbyUsers.length}人</strong> の仲間
+          📍 5km以内に <strong>{nearbyUsers.length}人</strong> の仲間
         </div>
         <div style={{ position:"absolute", bottom:10, right:10, background:"rgba(255,255,255,0.92)", borderRadius:8, padding:"4px 10px", fontSize:10, color:"#5a7a65" }}>
           {isJoining ? "● 参加中" : "○ 非表示"}

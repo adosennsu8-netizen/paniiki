@@ -13,12 +13,12 @@ export default function HelpMapPage() {
       <div style={{ padding:"16px 16px 80px" }}>
         <div style={{ background:"#fff", borderRadius:16, padding:20, marginBottom:12, border:"1px solid #c8e6d0" }}>
           <div style={{ fontSize:16, fontWeight:800, color:"#2d4a38", marginBottom:12 }}>🗺 MAPとは？</div>
-          <div style={{ fontSize:14, color:"#5a7a65", lineHeight:1.9 }}>現在地から300m以内に、同じパニック障害・不安障害を持つ仲間がいるかどうかを確認できる機能です。地図上にはドットだけが表示され、個人が特定されることはありません。</div>
+          <div style={{ fontSize:14, color:"#5a7a65", lineHeight:1.9 }}>現在地から5km以内に、同じパニック障害・不安障害を持つ仲間がいるかどうかを確認できる機能です。地図上にはドットだけが表示され、個人が特定されることはありません。</div>
         </div>
         {[
           { step:"1", title:"MAPを開く", desc:"トップページの「🗺 近くの仲間」をタップします。位置情報の許可を求められた場合は「許可」をタップしてください。" },
           { step:"2", title:"MAPに参加する", desc:"「MAPに参加する」のトグルをONにすると、あなたの位置が他の仲間の地図に表示されます。OFFにするといつでも非表示にできます。" },
-          { step:"3", title:"仲間を確認する", desc:"地図上の赤いドットが300m以内にいる仲間です。ドットをタップするとその方のコメントが表示されます。" },
+          { step:"3", title:"仲間を確認する", desc:"地図上の赤いドットが5km以内にいる仲間です。ドットをタップするとその方のコメントが表示されます。" },
           { step:"4", title:"コメントを残す", desc:"「MAPにコメントを残す」欄に今の気持ちを入力して「MAPに表示する」をタップします。入力したコメントは地図上に匿名で表示されます。" },
         ].map(item => (
           <div key={item.step} style={{ background:"#fff", borderRadius:16, padding:20, marginBottom:12, border:"1px solid #c8e6d0" }}>

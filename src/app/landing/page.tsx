@@ -106,7 +106,7 @@ export default function LandingPage() {
         <h2 style={{ fontSize:22, fontWeight:800, color:"#2d4a38", textAlign:"center", marginBottom:32 }}>ぱにいきでできること</h2>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, maxWidth:500, margin:"0 auto" }}>
           {[
-            { icon:"🗺", title:"近くの仲間", desc:"300m以内の仲間の存在を確認" },
+            { icon:"🗺", title:"近くの仲間", desc:"5km以内の仲間の存在を確認" },
             { icon:"🆘", title:"発作サポート", desc:"呼吸アシスト・そっとしておいてカード" },
             { icon:"📅", title:"記録", desc:"発作・受診・薬をカレンダーで管理" },
             { icon:"💊", title:"薬の管理", desc:"飲み忘れ防止アラーム" },
