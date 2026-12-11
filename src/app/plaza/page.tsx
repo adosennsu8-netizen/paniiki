@@ -160,6 +160,8 @@ export default function PlazaPage() {
                   <div style={{ fontSize: 13, color: C.text, lineHeight: 1.6 }}>
                     {n.type === "reply"
                       ? <>💬 <b>{n.fromName}</b> が返信しました</>
+                      : n.type === "newcomer"
+                      ? <>🌱 <b>{n.fromName}</b> がはじめて投稿しました。反応してあげてください</>
                       : <>{r?.emoji} <b>{n.fromName}</b> が「{r?.label}」を送りました</>}
                   </div>
                   <div style={{ fontSize: 12, color: C.mute, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>『{n.snippet}』</div>

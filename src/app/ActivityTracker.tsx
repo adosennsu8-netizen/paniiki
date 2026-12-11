@@ -9,7 +9,7 @@ import { arrayUnion, doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
 // 記録しないページ（ログイン前・規約・管理画面など）
-const IGNORE = new Set(["auth", "landing", "privacy", "terms", "stats", "add-to-home", "pledge", "profile-setup"]);
+const IGNORE = new Set(["auth", "landing", "privacy", "terms", "stats", "add-to-home", "pledge", "profile-setup", "first-mood"]);
 // 同じ機能のページをまとめる
 const ALIAS: Record<string, string> = { meds: "medicine", "profile-edit": "profile", user: "profile" };
 

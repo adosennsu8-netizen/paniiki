@@ -39,7 +39,7 @@ export default function ProfileSetupPage() {
         imgSrc: imgSrc || "",
         updatedAt: serverTimestamp(),
       }, { merge: true });
-      router.push("/add-to-home");
+      router.push("/first-mood");
     } catch (e) {
       console.error(e);
     } finally {

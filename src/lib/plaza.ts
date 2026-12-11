@@ -5,6 +5,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
+import { ADMIN_UID } from "@/lib/odai";
 export { ADMIN_UID, ODAI_LIST, jstDate, odaiFor, odaiId } from "@/lib/odai";
 
 // ---- 匿名アバター（従来の広場と同じ計算なので、同じ人は同じ動物になる） ----
@@ -37,7 +38,7 @@ export interface Post extends Author {
 }
 export interface Reply extends Author { id: string; text: string; createdAt: Date }
 export interface PlazaNotif {
-  id: string; type: "reply" | "reaction"; reaction?: ReactionKey;
+  id: string; type: "reply" | "reaction" | "newcomer"; reaction?: ReactionKey;
   fromName: string; postId: string; snippet: string; createdAt: Date; read: boolean;
 }
 
@@ -90,11 +91,19 @@ export function formatTime(d: Date) {
 // 投稿：はじめての投稿かどうかを判定して保存
 export async function createPost(author: ReturnType<typeof authorFields>, text: string) {
   const prev = await getDocs(query(collection(db, "plazaPosts"), where("uid", "==", author.uid), limit(1)));
-  await addDoc(collection(db, "plazaPosts"), {
+  const ref = await addDoc(collection(db, "plazaPosts"), {
     ...author, text, isOdai: false, isFirst: prev.empty,
     reactions: {}, replyCount: 0,
     createdAt: serverTimestamp(), lastActivityAt: serverTimestamp(),
   });
+  // はじめての投稿は運営に知らせて、すぐ反応できるようにする
+  if (prev.empty && author.uid !== ADMIN_UID) {
+    await addDoc(collection(db, "plazaNotifs"), {
+      toUid: ADMIN_UID, fromUid: author.uid, fromName: displayName(author), type: "newcomer",
+      postId: ref.id, snippet: text.slice(0, 40), read: false, createdAt: serverTimestamp(),
+    }).catch(() => {});
+  }
+  return ref.id;
 }
 
 // 共感スタンプ：同じスタンプをもう一度押すと取り消し。初回だけ相手に知らせる
