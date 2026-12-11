@@ -55,6 +55,13 @@ export default function HelpPage() {
       for (const d of calSnap.docs) {
         await deleteDoc(doc(db, "calEvents", d.id));
       }
+      // 体調記録・薬の記録など（users/{uid} の下のデータ）削除
+      for (const sub of ["healthLogs", "alarms", "takenRecords"]) {
+        try {
+          const subSnap = await getDocs(collection(db, "users", uid, sub));
+          for (const d of subSnap.docs) await deleteDoc(d.ref);
+        } catch (e) { console.log(`${sub} delete skipped:`, e); }
+      }
       // mapUsers削除
       await deleteDoc(doc(db, "mapUsers", uid));
       // users削除

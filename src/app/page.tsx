@@ -193,7 +193,7 @@ export default function HomePage() {
           {[
             { icon:"🗺", label:"近くの仲間", desc:"5km以内の仲間", path:"/map" },
             { icon:"💬", label:"広場", desc:"みんなの投稿・今日のお題", path:"/plaza" },
-            { icon:"📅", label:"カレンダー", desc:"発作・受診を記録", path:"/calendar" },
+            { icon:"📅", label:"体調カレンダー", desc:"毎日の体調とグラフ", path:"/calendar" },
             { icon:"💊", label:"薬の管理", desc:"飲み忘れ防止・記録", path:"/medicine" },
             { icon:"📋", label:"薬一覧", desc:"処方薬の情報", path:"/meds" },
             { icon:"❓", label:"質問箱", desc:"仲間に相談する", path:"/qa" },
