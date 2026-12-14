@@ -36,9 +36,10 @@ export interface Post extends Author {
   reactions: Record<string, ReactionKey>;
   replyCount: number;
 }
-export interface Reply extends Author { id: string; text: string; createdAt: Date }
+export interface ReplyTo { id: string; uid: string; name: string; snippet: string }
+export interface Reply extends Author { id: string; text: string; createdAt: Date; replyTo: ReplyTo | null }
 export interface PlazaNotif {
-  id: string; type: "reply" | "reaction" | "newcomer"; reaction?: ReactionKey;
+  id: string; type: "reply" | "replyToReply" | "reaction" | "newcomer"; reaction?: ReactionKey;
   fromName: string; postId: string; snippet: string; createdAt: Date; read: boolean;
 }
 
@@ -56,6 +57,7 @@ export function toReply(id: string, d: DocumentData): Reply {
   return {
     id, text: d.text || "", createdAt: toDate(d.createdAt),
     uid: d.uid || "", nickname: d.nickname || "匿名", icon: d.icon || "🌿", imgSrc: d.imgSrc || "", isPublic: !!d.isPublic,
+    replyTo: d.replyTo || null,
   };
 }
 export function toNotif(id: string, d: DocumentData): PlazaNotif {
@@ -123,15 +125,18 @@ export async function toggleReaction(post: Post, myUid: string, myName: string, 
   }
 }
 
-// 返信：返信数を増やし、投稿者に知らせる
-export async function createReply(post: Post, author: ReturnType<typeof authorFields>, text: string) {
-  await addDoc(collection(db, "plazaPosts", post.id, "replies"), { ...author, text, createdAt: serverTimestamp() });
+// 返信：返信数を増やし、投稿者に知らせる。コメントへの返信なら、そのコメントの人にも知らせる
+export async function createReply(post: Post, author: ReturnType<typeof authorFields>, text: string, replyTo?: Reply | null) {
+  const to: ReplyTo | null = replyTo
+    ? { id: replyTo.id, uid: replyTo.uid, name: displayName(replyTo), snippet: replyTo.text.slice(0, 40) }
+    : null;
+  await addDoc(collection(db, "plazaPosts", post.id, "replies"), { ...author, text, replyTo: to, createdAt: serverTimestamp() });
   await updateDoc(doc(db, "plazaPosts", post.id), { replyCount: increment(1), lastActivityAt: serverTimestamp() }).catch(() => {});
-  if (post.uid !== author.uid) {
-    await addDoc(collection(db, "plazaNotifs"), {
-      toUid: post.uid, fromUid: author.uid, fromName: displayName(author), type: "reply",
-      postId: post.id, snippet: post.text.slice(0, 40), read: false, createdAt: serverTimestamp(),
+  const notify = (toUid: string, type: string, snippet: string) =>
+    addDoc(collection(db, "plazaNotifs"), {
+      toUid, fromUid: author.uid, fromName: displayName(author), type,
+      postId: post.id, snippet, read: false, createdAt: serverTimestamp(),
     }).catch(() => {});
-  }
+  if (to && to.uid !== author.uid) await notify(to.uid, "replyToReply", to.snippet);
+  if (post.uid !== author.uid && post.uid !== to?.uid) await notify(post.uid, "reply", post.text.slice(0, 40));
 }
-

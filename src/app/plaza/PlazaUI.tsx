@@ -1,6 +1,6 @@
 "use client";
 // 広場（タイムライン）の共通パーツ
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import {
@@ -124,11 +124,13 @@ export function PostCard({ post, me, onOpen, onAvatar, highlight }: {
 }
 
 // 入力欄（一言スタンプと匿名切り替えつき）
-export function Composer({ me, placeholder, submitLabel, onSubmit, autoFocus, extra }: {
+export function Composer({ me, placeholder, submitLabel, onSubmit, autoFocus, extra, top, focusKey }: {
   me: Me; placeholder: string; submitLabel: string;
   onSubmit: (text: string, isPublic: boolean) => Promise<void>;
-  autoFocus?: boolean; extra?: React.ReactNode;
+  autoFocus?: boolean; extra?: React.ReactNode; top?: React.ReactNode; focusKey?: string | null;
 }) {
+  const ta = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (focusKey) ta.current?.focus(); }, [focusKey]);
   const [text, setText] = useState("");
   const [isPublic, setIsPublic] = useState(me.plazaPublic);
   const [busy, setBusy] = useState(false);
@@ -142,7 +144,8 @@ export function Composer({ me, placeholder, submitLabel, onSubmit, autoFocus, ex
   };
   return (
     <div>
-      <textarea value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder={placeholder} rows={3} autoFocus={autoFocus}
+      {top}
+      <textarea ref={ta} value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder={placeholder} rows={3} autoFocus={autoFocus}
         style={{ width: "100%", boxSizing: "border-box", border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "10px 14px", fontSize: 14, background: C.pale, outline: "none", resize: "none", lineHeight: 1.6, fontFamily: "inherit", color: C.text, WebkitTextFillColor: C.text }} />
       <div style={{ display: "flex", gap: 4, margin: "6px 0", flexWrap: "wrap" }}>
         {QUICK_STAMPS.map(s => (
