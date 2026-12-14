@@ -7,6 +7,7 @@ import {
   addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, where,
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { dismissLinePrompt, lineEnabled, shouldPromptLine, startLineLink } from "@/lib/lineClient";
 import {
   ADMIN_UID, QUICK_STAMPS, REACTIONS, displayName, formatTime, getAnonAvatar, toggleReaction,
   type Author, type Post, type ReactionKey,
@@ -240,27 +241,14 @@ export function UserSheet({ target, me, onClose }: { target: Author; me: Me; onC
 export function LineCard({ me }: { me: Me }) {
   const [linked, setLinked] = useState(!!me.lineLinked);
   const [busy, setBusy] = useState(false);
-  const liffId = process.env.NEXT_PUBLIC_LIFF_ID;
-  if (!liffId) return null;
+  if (!lineEnabled()) return null;
 
   const connect = async () => {
     if (busy) return;
     setBusy(true);
-    try {
-      // すでにLINEの中で開いているなら、そのままつなぐ
-      if (/ Line\//i.test(navigator.userAgent)) {
-        window.location.href = `https://liff.line.me/${liffId}?link=self&to=${encodeURIComponent("/plaza")}`;
-        return;
-      }
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch("/api/line/link", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      window.location.href = data.url;
-    } catch (e) {
-      console.error(e);
-      alert("LINEを開けませんでした。少し時間をおいてお試しください。");
-    } finally { setBusy(false); }
+    try { await startLineLink(); }
+    catch (e) { console.error(e); alert("LINEを開けませんでした。少し時間をおいてお試しください。"); }
+    finally { setBusy(false); }
   };
   const disconnect = async () => {
     if (!confirm("LINEでのお知らせを止めますか？")) return;
@@ -288,5 +276,38 @@ export function LineCard({ me }: { me: Me }) {
         {busy ? "LINEを開いています…" : "LINEでつなぐ"}
       </button>
     </div>
+  );
+}
+
+// 投稿・返信した直後に一度だけ出す「反応をLINEで受け取りませんか？」
+export function useLinePromptAfterPost(me: Me | null) {
+  const [show, setShow] = useState(false);
+  const trigger = () => { if (me && shouldPromptLine(!!me.lineLinked)) setShow(true); };
+  const sheet = show ? (
+    <LinePromptSheet onClose={() => { dismissLinePrompt(); setShow(false); }} />
+  ) : null;
+  return { trigger, sheet };
+}
+
+function LinePromptSheet({ onClose }: { onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 120 }} />
+      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, background: "#fff", borderRadius: "20px 20px 0 0", padding: "24px 20px 32px", zIndex: 121, textAlign: "center", boxShadow: "0 -4px 24px rgba(0,0,0,0.15)" }}>
+        <div style={{ fontSize: 30, marginBottom: 6 }}>💬</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: C.text, marginBottom: 6 }}>反応が届いたら、LINEでお知らせしましょうか？</div>
+        <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.8, marginBottom: 18 }}>
+          反応があった日だけ、夜に1回だけ届きます。<br />LINEからワンタップで広場を開けるようになります。
+        </div>
+        <button disabled={busy} onClick={async () => {
+          setBusy(true);
+          try { await startLineLink(); } catch (e) { console.error(e); alert("LINEを開けませんでした。"); setBusy(false); }
+        }} style={{ width: "100%", background: "#06c755", color: "#fff", border: "none", borderRadius: 12, padding: 14, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", marginBottom: 10, opacity: busy ? 0.6 : 1 }}>
+          {busy ? "LINEを開いています…" : "LINEで受け取る"}
+        </button>
+        <button onClick={onClose} style={{ background: "none", border: "none", color: C.mute, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>あとで</button>
+      </div>
+    </>
   );
 }

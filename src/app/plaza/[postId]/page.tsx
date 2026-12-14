@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { authorFields, createReply, displayName, formatTime, toPost, toReply, type Author, type Post, type Reply } from "@/lib/plaza";
-import { Avatar, C, Composer, Header, PostCard, UserSheet, useMe } from "../PlazaUI";
+import { Avatar, C, Composer, Header, PostCard, UserSheet, useLinePromptAfterPost, useMe } from "../PlazaUI";
 
 export default function PlazaThreadPage() {
   const router = useRouter();
@@ -16,6 +16,7 @@ export default function PlazaThreadPage() {
   const [replies, setReplies] = useState<Reply[]>([]);
   const [sheet, setSheet] = useState<Author | null>(null);
   const [replyTo, setReplyTo] = useState<Reply | null>(null);
+  const linePrompt = useLinePromptAfterPost(me);
   const [flash, setFlash] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -100,12 +101,14 @@ export default function PlazaThreadPage() {
             onSubmit={async (text, isPublic) => {
               await createReply(post, authorFields(me, isPublic), text, replyTo);
               setReplyTo(null);
+              linePrompt.trigger();
               setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 200);
             }} />
         </div>
       )}
 
       {sheet && <UserSheet target={sheet} me={me} onClose={() => setSheet(null)} />}
+      {linePrompt.sheet}
     </div>
   );
 }

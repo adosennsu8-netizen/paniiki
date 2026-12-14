@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { dismissLinePrompt, shouldPromptLine, startLineLink } from "@/lib/lineClient";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
@@ -23,6 +24,8 @@ export default function HomePage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadPlaza, setUnreadPlaza] = useState(false);
   const [plazaReactions, setPlazaReactions] = useState(0);
+  const [lineBanner, setLineBanner] = useState(false);
+  const [lineBusy, setLineBusy] = useState(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -37,6 +40,7 @@ export default function HomePage() {
       setNickname(data?.nickname || "");
       setIcon(data?.icon || "🍀");
       setImgSrc(data?.imgSrc || "");
+      setLineBanner(shouldPromptLine(!!data?.lineLinked));
       setChecking(false);
 
       try {
@@ -175,6 +179,22 @@ export default function HomePage() {
       </div>
 
       <div style={{ padding:"16px 16px 100px" }}>
+        {lineBanner && (
+          <div style={{ background:"#fff", border:"1.5px solid #06c755", borderRadius:16, padding:"12px 14px", marginBottom:12, display:"flex", alignItems:"center", gap:10 }}>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:13, fontWeight:700, color:"#2d4a38" }}>広場の反応をLINEで受け取れます</div>
+              <div style={{ fontSize:11, color:"#5a7a65", marginTop:2, lineHeight:1.6 }}>反応があった日の夜に1回だけ。LINEからワンタップで開けます</div>
+            </div>
+            <button disabled={lineBusy} onClick={async () => {
+              setLineBusy(true);
+              try { await startLineLink(); } catch (e) { console.error(e); alert("LINEを開けませんでした。"); setLineBusy(false); }
+            }} style={{ background:"#06c755", color:"#fff", border:"none", borderRadius:10, padding:"8px 12px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", opacity: lineBusy ? 0.6 : 1 }}>
+              {lineBusy ? "開いています…" : "LINEでつなぐ"}
+            </button>
+            <button onClick={() => { dismissLinePrompt(); setLineBanner(false); }} aria-label="閉じる"
+              style={{ background:"none", border:"none", color:"#b0c4b8", fontSize:18, cursor:"pointer", padding:"0 2px", lineHeight:1 }}>×</button>
+          </div>
+        )}
         <div onClick={() => router.push("/profile-edit")}
           style={{ background:"#fff", borderRadius:16, padding:16, marginBottom:12, cursor:"pointer", boxShadow:"0 2px 12px rgba(0,0,0,0.06)", border:"1px solid #c8e6d0", display:"flex", alignItems:"center", gap:12 }}>
           <div style={{ width:48, height:48, borderRadius:"50%", background:"#e8f5ec", display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, overflow:"hidden" }}>

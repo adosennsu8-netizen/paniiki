@@ -11,7 +11,7 @@ import {
   ADMIN_UID, authorFields, createPost, formatTime, jstDate, odaiId, odaiFor, reactionOf,
   toNotif, toPost, type Author, type PlazaNotif, type Post,
 } from "@/lib/plaza";
-import { Avatar, C, Composer, Header, LineCard, PostCard, UserSheet, useMe } from "./PlazaUI";
+import { Avatar, C, Composer, Header, LineCard, PostCard, UserSheet, useLinePromptAfterPost, useMe } from "./PlazaUI";
 
 const PAGE = 30;
 
@@ -27,6 +27,7 @@ export default function PlazaPage() {
   const [composing, setComposing] = useState(false);
   const [asOdai, setAsOdai] = useState(false);
   const [sheet, setSheet] = useState<Author | null>(null);
+  const linePrompt = useLinePromptAfterPost(me);
 
   // 広場を開いた時刻を記録（ホームの未読マーク用）
   useEffect(() => {
@@ -100,6 +101,7 @@ export default function PlazaPage() {
       setOdai(null);
     } else {
       await createPost(authorFields(me, isPublic), text);
+      linePrompt.trigger();
     }
     setComposing(false);
     setAsOdai(false);
@@ -214,6 +216,7 @@ export default function PlazaPage() {
       )}
 
       {sheet && <UserSheet target={sheet} me={me} onClose={() => setSheet(null)} />}
+      {linePrompt.sheet}
     </div>
   );
 }
