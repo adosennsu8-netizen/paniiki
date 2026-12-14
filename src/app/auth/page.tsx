@@ -35,6 +35,9 @@ export default function AuthPage() {
     try {
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
+        // LINEから来た人は、ログイン後にLINE連携の画面へ戻す
+        const next = sessionStorage.getItem("paniiki_after_login");
+        if (next) { sessionStorage.removeItem("paniiki_after_login"); window.location.replace(next); return; }
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
       }

@@ -18,7 +18,7 @@ export const C = {
   font: "'Hiragino Maru Gothic ProN',sans-serif",
 };
 
-export interface Me { uid: string; nickname: string; icon: string; imgSrc: string; plazaPublic: boolean }
+export interface Me { uid: string; nickname: string; icon: string; imgSrc: string; plazaPublic: boolean; lineLinked?: boolean }
 
 // ログイン中のユーザー情報（未ログインならログイン画面へ）
 export function useMe() {
@@ -29,7 +29,7 @@ export function useMe() {
     const data = (await getDoc(doc(db, "users", user.uid))).data();
     setMe({
       uid: user.uid, nickname: data?.nickname || "", icon: data?.icon || "🍀",
-      imgSrc: data?.imgSrc || "", plazaPublic: !!data?.plazaPublic,
+      imgSrc: data?.imgSrc || "", plazaPublic: !!data?.plazaPublic, lineLinked: !!data?.lineLinked,
     });
   }), [router]);
   return me;
@@ -233,5 +233,60 @@ export function UserSheet({ target, me, onClose }: { target: Author; me: Me; onC
         {status === "friend" && <div style={{ background: C.pale, color: C.green, borderRadius: 12, padding: 14, fontSize: 14, fontWeight: 700, textAlign: "center" }}>✅ 友達です</div>}
       </div>
     </>
+  );
+}
+
+// 「LINEで受け取る」カード（あなたへの反応タブの上）
+export function LineCard({ me }: { me: Me }) {
+  const [linked, setLinked] = useState(!!me.lineLinked);
+  const [busy, setBusy] = useState(false);
+  const liffId = process.env.NEXT_PUBLIC_LIFF_ID;
+  if (!liffId) return null;
+
+  const connect = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      // すでにLINEの中で開いているなら、そのままつなぐ
+      if (/ Line\//i.test(navigator.userAgent)) {
+        window.location.href = `https://liff.line.me/${liffId}?link=self&to=${encodeURIComponent("/plaza")}`;
+        return;
+      }
+      const token = await auth.currentUser?.getIdToken();
+      const res = await fetch("/api/line/link", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      window.location.href = data.url;
+    } catch (e) {
+      console.error(e);
+      alert("LINEを開けませんでした。少し時間をおいてお試しください。");
+    } finally { setBusy(false); }
+  };
+  const disconnect = async () => {
+    if (!confirm("LINEでのお知らせを止めますか？")) return;
+    const token = await auth.currentUser?.getIdToken();
+    const res = await fetch("/api/line/unlink", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) setLinked(false);
+  };
+
+  if (linked) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#fff", border: `1px solid ${C.line}`, borderRadius: 12, padding: "10px 14px", marginBottom: 12, fontSize: 12, color: C.sub }}>
+        <span style={{ flex: 1 }}>✅ 反応はLINEでもお知らせします（1日1回まで）</span>
+        <button onClick={disconnect} style={{ background: "none", border: "none", color: C.mute, fontSize: 11, textDecoration: "underline", cursor: "pointer" }}>止める</button>
+      </div>
+    );
+  }
+  return (
+    <div style={{ background: "#fff", border: "1.5px solid #06c755", borderRadius: 14, padding: "14px 16px", marginBottom: 12 }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 4 }}>反応をLINEで受け取る</div>
+      <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.7, marginBottom: 10 }}>
+        反応が届いた日だけ、夜に1回お知らせします。LINEからワンタップで広場を開けるようになります。
+      </div>
+      <button onClick={connect} disabled={busy}
+        style={{ width: "100%", background: "#06c755", color: "#fff", border: "none", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", opacity: busy ? 0.6 : 1 }}>
+        {busy ? "LINEを開いています…" : "LINEでつなぐ"}
+      </button>
+    </div>
   );
 }

@@ -55,6 +55,11 @@ export default function HelpPage() {
       for (const d of calSnap.docs) {
         await deleteDoc(doc(db, "calEvents", d.id));
       }
+      // LINE連携を解除
+      try {
+        const t = await auth.currentUser.getIdToken();
+        await fetch("/api/line/unlink", { method: "POST", headers: { Authorization: `Bearer ${t}` } });
+      } catch (e) { console.log("line unlink skipped:", e); }
       // 体調記録・薬の記録など（users/{uid} の下のデータ）削除
       for (const sub of ["healthLogs", "alarms", "takenRecords"]) {
         try {

@@ -11,7 +11,7 @@ import {
   ADMIN_UID, authorFields, createPost, formatTime, jstDate, odaiId, odaiFor, reactionOf,
   toNotif, toPost, type Author, type PlazaNotif, type Post,
 } from "@/lib/plaza";
-import { Avatar, C, Composer, Header, PostCard, UserSheet, useMe } from "./PlazaUI";
+import { Avatar, C, Composer, Header, LineCard, PostCard, UserSheet, useMe } from "./PlazaUI";
 
 const PAGE = 30;
 
@@ -70,14 +70,21 @@ export default function PlazaPage() {
 
   const unread = notifs.filter(n => !n.read);
 
-  // 反応タブを開いたら既読にする
-  const openNotifs = async () => {
-    setTab("notifs");
-    if (!unread.length) return;
+  // LINEの通知から来たときは反応タブを開く
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get("tab") === "notifs") setTab("notifs");
+  }, []);
+
+  // 反応タブを開いている間に届いた反応は既読にする
+  const unreadIds = unread.map(n => n.id).join(",");
+  useEffect(() => {
+    if (tab !== "notifs" || !unreadIds) return;
     const batch = writeBatch(db);
-    unread.slice(0, 400).forEach(n => batch.update(doc(db, "plazaNotifs", n.id), { read: true }));
-    await batch.commit().catch(console.error);
-  };
+    unreadIds.split(",").slice(0, 400).forEach(id => batch.update(doc(db, "plazaNotifs", id), { read: true }));
+    batch.commit().catch(console.error);
+  }, [tab, unreadIds]);
+  const openNotifs = () => setTab("notifs");
 
   const submit = async (text: string, isPublic: boolean) => {
     if (!me) return;
@@ -147,6 +154,7 @@ export default function PlazaPage() {
 
         {tab === "notifs" && (
           <>
+            <LineCard me={me} />
             {notifs.length === 0 && (
               <div style={{ textAlign: "center", padding: 32, color: C.mute, fontSize: 14, lineHeight: 1.8 }}>
                 まだ反応はありません。<br />投稿すると、ここに「わかる」や返信が届きます。
